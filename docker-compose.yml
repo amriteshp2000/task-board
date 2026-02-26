@@ -1,0 +1,49 @@
+version: '3.8'
+
+# This docker-compose file is configured for local development.
+# It builds development-specific containers for the frontend and backend,
+# and mounts the local source code into them for hot-reloading.
+#
+# To run:
+#   docker-compose up --build
+#
+# The application will be available at http://localhost:3000
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: backend-dev
+    command: uvicorn backend.app:app --reload --host 0.0.0.0 --port 8000
+    volumes:
+      # Mount the backend source code. Changes will trigger hot-reloading.
+      - ./backend:/app/backend
+      # Mount the data directory to persist the JSON file across container restarts.
+      - ./backend/data:/app/backend/data
+    working_dir: /app
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: frontend-dev
+    command: npm start
+    volumes:
+      # Mount the frontend source code. Changes will trigger hot-reloading.
+      - ./frontend:/app
+      # Use a named volume to prevent the host's node_modules from overwriting the container's.
+      - node_modules:/app/node_modules
+    ports:
+      - "3000:3000"
+    environment:
+      # Enables hot-reloading for Create React App inside Docker
+      - CHOKIDAR_USEPOLLING=true
+    depends_on:
+      - backend
+
+# Named volume for frontend dependencies
+volumes:
+  node_modules:
